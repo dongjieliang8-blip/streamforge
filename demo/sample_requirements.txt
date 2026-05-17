@@ -1,0 +1,29 @@
+Stream Processing Requirements: E-Commerce Real-Time Analytics Pipeline
+
+Data Sources:
+- Kafka topic "user-clicks" (JSON, ~5000 events/sec): userId, productId, action (click/cart/purchase), timestamp, sessionId, deviceType, geoLocation
+- Kafka topic "order-events" (JSON, ~200 events/sec): orderId, userId, productId, quantity, price, paymentMethod, timestamp, status
+- Kafka topic "inventory-updates" (Avro, ~100 events/sec): productId, warehouseId, quantityChange, operation (restock/sell/adjust), timestamp
+
+Processing Requirements:
+1. Session-based user activity tracking with 30-minute session windows
+2. Real-time product view-to-purchase conversion funnel (click -> cart -> purchase within 24 hours)
+3. Rolling 5-minute and 1-hour revenue aggregation per product category
+4. Real-time inventory level computation with exactly-once semantics
+5. Anomaly detection: flag users with >50 purchases in 10 minutes (potential fraud)
+6. Geo-based analytics: aggregate clicks and orders by region (province-level)
+
+Sinks:
+- Kafka topic "enriched-clicks" (enriched user activity with session data)
+- Kafka topic "conversion-events" (funnel conversion events)
+- Elasticsearch index "real-time-metrics" (aggregated metrics for dashboard)
+- PostgreSQL table "inventory-snapshot" (current inventory levels, exactly-once)
+- Kafka topic "fraud-alerts" (anomaly detection alerts)
+- S3 bucket "analytics-archive" (hourly parquet files for batch analytics)
+
+Performance Requirements:
+- End-to-end latency < 2 seconds for real-time dashboards
+- Throughput: must handle 10x traffic spikes during flash sales
+- Availability: 99.9% uptime, zero data loss for order events
+- Exactly-once semantics required for inventory and revenue calculations
+- Late data tolerance: up to 1 hour late events
